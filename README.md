@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/screenshots/landing-dark.webp" alt="AIR3 Social Studio — Enterprise Autonomous Social Publishing" width="100%">
+  <img src="docs/screenshots/landing-dark.webp" alt="AIR3 Social Studio — brand workspaces and editorial review" width="100%">
 </p>
 
 <p align="center">
   <strong>Think. Create. Publish. Leave your mark.</strong><br>
-  <em>Autonomous Multi-Agent Social Media Operations & Brand RAG Intelligence — Enterprise v2.0</em>
+  <em>AI-assisted publishing with brand sources and human approval · Paper &amp; Graphite v0.2.0</em>
 </p>
 
 <p align="center">
@@ -16,17 +16,17 @@
   <a href="#bilingual-ui">Bilingual UI</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#multi-agent-system">AI Agents</a> ·
-  <a href="#channel-hub">Channels & OAuth</a> ·
+  <a href="#channel-hub--oauth-support">Channels & OAuth</a> ·
   <a href="#enterprise-security">Security</a> ·
   <a href="#license">License</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Release-v2.0%20Paper%20%26%20Graphite-black?style=flat-square" alt="Version 2.0">
+  <img src="https://img.shields.io/badge/Release-v0.2.0%20Paper%20%26%20Graphite-black?style=flat-square" alt="Version 0.2.0">
   <img src="https://img.shields.io/badge/Runtime%20Dependencies-0%20(Pure%20ESM)-success?style=flat-square" alt="Zero Dependencies">
   <img src="https://img.shields.io/badge/Tests-115%20TAP%20Passed-blue?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/Runtime-Node.js%2022.16%2B-forestgreen?style=flat-square" alt="Node 22">
-  <img src="https://img.shields.io/badge/Storage-SQLite%20WAL%20Encrypted-critical?style=flat-square" alt="SQLite WAL">
+  <img src="https://img.shields.io/badge/Storage-SQLite%20WAL-critical?style=flat-square" alt="SQLite WAL">
   <img src="https://img.shields.io/badge/Ingress-HTTPS%20Reverse%20Proxy-orange?style=flat-square" alt="Reverse Proxy">
   <img src="https://img.shields.io/badge/UI-Bilingual%20(IT%20%2F%20EN)-blueviolet?style=flat-square" alt="Bilingual">
   <img src="https://img.shields.io/badge/License-0xfunboy%20Non--Commercial%20v1.1-purple?style=flat-square" alt="License">
@@ -35,35 +35,32 @@
 ---
 
 > [!NOTE]
-> **Italian Documentation**: A complete Italian edition of this document is preserved at [`readmeIT.MD`](readmeIT.MD).
+> [Documentazione in italiano](readmeIT.MD) · [Package version](package.json) · [Validation record](docs/VALIDATION.md)
 
 ---
 
 ## Executive Summary
 
-**AIR3 Social Studio v2.0 (Paper & Graphite)** is an enterprise-grade, self-hosted social media management and brand intelligence platform. Engineered for organizations that require complete operational data sovereignty, zero cloud vendor lock-in, and autonomous editorial deliberation, AIR3 unifies multi-agent AI collaboration, brand memory retrieval (RAG), cryptographic token isolation, and direct multi-channel social publishing into a unified, high-performance ecosystem.
+**AIR3 Social Studio** is a self-hosted editorial workspace for teams managing several brands. Editors draft posts using approved brand sources, review the text and media, and decide what goes out on each channel. The interface supports Italian and English.
 
-Running entirely on your own infrastructure, AIR3 Social Studio features **zero runtime npm dependencies**, offline-verifiable TypeScript compilation, bilingual internationalization (Italian & English with auto-detection), and encrypted SQLite storage operating under strict WAL journaling.
+**What happens after review?** A human approves a specific version of a post. The [publishing worker](src/core/worker.ts) checks that the scheduled content still matches that approval before sending it. If a provider may have accepted a post but the response is unclear, the job enters `UNCERTAIN` for manual reconciliation. This helps avoid duplicate posts.
 
 ---
 
 ## At a glance
 
-- **Zero Runtime Dependencies** — Built strictly upon the Node.js 22.16+ standard library and native SQLite; eliminates the supply-chain vulnerability surface of external runtime npm packages.
-- **Paper & Graphite Design System** — Minimalist editorial aesthetic featuring tactile paper textures, graphite line-art, dark and light palettes, SVG vector branding, and instant mobile responsiveness.
-- **Bilingual Interface (IT / EN)** — Native dual-language support with automatic browser language detection (Italian when detected, English fallback for international browsers) and instant manual flag toggle (`🇮🇹 IT` / `🇬🇧 EN`).
-- **Autonomous Multi-Agent Council** — Six specialized AI agents (Strategist, Copywriter, Creative Director, Reviewer, Analyst, Planner) debate, refine, and enforce brand guidelines before human editorial approval.
-- **Deterministic Brand RAG Engine** — Hybrid lexical (FTS5) and dense semantic embedding retrieval (BGE-M3 / OpenAI / Gemini) grounding every post in verified corporate knowledge and brand assets.
-- **Centralized Social Hub & Direct OAuth** — Native publishing support for 20 channel types across 12 social families (LinkedIn, X/Twitter, Meta/Instagram/Threads, YouTube, TikTok, Pinterest, Bluesky, Farcaster, Telegram, Discord, and Postiz).
-- **Automated Superadmin Provisioning** — Built-in enterprise role assignment granting total administrative control, multi-workspace governance, and audit visibility to the designated administrator email (configurable via `SUPERADMIN_EMAIL` in `.env`).
-- **Automated TLS & HTTPS Ingress** — Secure ingress via modern reverse proxies (such as Caddy or NGINX) terminating HTTPS with zero open inbound firewall ports.
-- **Enterprise Security Isolation** — AES-256-GCM token vault encryption at rest, strict SSRF origin verification, constant-work password verification, and tamper-evident audit logs.
+- **Brand memory** combines text matching and optional embeddings. [Retrieval](src/rag/index.ts) filters by workspace, brand, role, channel, approval and validity before ranking sources.
+- **Six editorial roles** help plan campaigns, write copy, brief designers, check drafts and interpret results. Editors can review the output of each step.
+- **Publishing** uses direct channel adapters or Postiz. The [channel matrix](docs/SOCIAL_CLIENTS.md) covers 20 channel types, including messaging integrations.
+- **Deployment** uses Node.js 22.16+, built-in SQLite with WAL journaling and zero runtime npm dependencies. TypeScript build dependencies are vendored for offline installation. FFmpeg and ffprobe handle local media processing.
+- **Administration** includes individual and shared OAuth connections, a configurable installation administrator, and separate workspaces. Provider credentials are encrypted. The database also stores readable editorial content.
+- **Paper & Graphite** offers light and dark palettes, illustrated screens and responsive layouts.
 
 ---
 
 ## Visual Experience
 
-The **Paper & Graphite** interface was designed from the ground up for clarity, precision, and focus. Every view is fully functional, dynamic, and directly bound to the backend REST APIs.
+Start with the campaign overview, prepare a draft in the editorial wizard, then review the connected accounts for each workspace.
 
 <p align="center">
   <img src="docs/screenshots/overview-dark.webp" alt="AIR3 Social Studio — Executive Overview & Performance Hub" width="100%">
@@ -74,7 +71,7 @@ The **Paper & Graphite** interface was designed from the ground up for clarity, 
 
 <p align="center">
   <img src="docs/screenshots/wizard-social-dark.webp" alt="AIR3 Social Studio — Editorial Wizard" width="100%">
-  <em>Editorial Wizard: Multi-channel scheduling, asset synthesis, brand guideline verification, and agent council deliberation.</em>
+  <em>Editorial Wizard: Multi-channel scheduling, asset synthesis, brand guideline verification, and reviewer feedback.</em>
 </p>
 
 <br>
@@ -104,14 +101,9 @@ The **Paper & Graphite** interface was designed from the ground up for clarity, 
 
 ## Superadmin Access
 
-AIR3 Social Studio v2.0 includes automated administrative role provisioning:
+The bootstrap account and addresses configured in `SUPERADMIN_EMAIL` are eligible for installation administration. Provision a local account, invite the user or use verified Google sign-in. Password login requires an existing account.
 
-- **Configurable Administrator Identity:** Set `SUPERADMIN_EMAIL=admin@yourdomain.com` in `.env` (or via bootstrap credentials).
-- **Privilege Level:** Global Installation Superadmin (`site_admins` authority) + Full Workspace Admin across all active and future workspaces.
-- **Auto-Promotion Mechanics:**
-  - **Local Authentication:** Password login only authenticates existing accounts. Configured admin addresses must be provisioned through local bootstrap, an invitation, or verified Google sign-in. Only verified, enabled accounts are promoted; promotion never bypasses verification or re-enables disabled accounts.
-  - **Google OIDC Federation:** When signing in via Google Identity, accounts matching the configured admin email are instantly linked, verified, and elevated to Superadmin without requiring manual database intervention.
-  - **Session & Privilege Assertion:** Session issuance checks account eligibility before promotion. `siteAdmin()` checks the stored global role and rejects unverified or disabled accounts.
+The [authentication service](src/core/auth.ts) checks that the account is verified and enabled before adding the site administrator role and assigning admin membership across existing workspaces. Site administration and workspace membership are separate records.
 
 ---
 
@@ -139,7 +131,7 @@ To enable **Sign in with Google** across your deployment:
      ```
      and restart the server.
 
-Once configured, users can log in with a single click. Any address specified in `SUPERADMIN_EMAIL` (or the initial bootstrap account) automatically receives full Superadmin privileges.
+Google sign-in uses the same [account eligibility checks](#superadmin-access) as local sign-in.
 
 ---
 
@@ -183,7 +175,7 @@ node scripts/setup.mjs --email admin@yourdomain.com --url http://127.0.0.1:3100
 npm start
 ```
 
-Studio binds to `http://127.0.0.1:3100`. The setup script prints the generated Master Encryption Key and temporary initial password.
+Open `http://127.0.0.1:3100`. The [setup script](scripts/setup.mjs) writes the generated key to the configuration file and displays the initial password. Follow the [backup and recovery guide](docs/OPERATIONS.md) before adding accounts.
 
 ---
 
@@ -221,7 +213,7 @@ server {
 
 ## Architecture
 
-AIR3 Social Studio follows a modular monolithic architecture engineered for reliability, deterministic state transitions, and zero operational overhead:
+The dashboard and external clients use the same application services. A persistent queue connects scheduled posts to the worker. See the [architecture guide](docs/ARCHITECTURE.md) for the approval and delivery flow.
 
 ```
                       +------------------------------------------+
@@ -230,7 +222,7 @@ AIR3 Social Studio follows a modular monolithic architecture engineered for reli
                       |        Bilingual Engine (IT / EN)        |
                       +--------------------+---------------------+
                                            |
-                               HTTPS / WSS (Port 443)
+                                   HTTPS (Port 443)
                                            |
                       +--------------------+---------------------+
                       |       HTTPS Ingress / Reverse Proxy      |
@@ -248,7 +240,7 @@ AIR3 Social Studio follows a modular monolithic architecture engineered for reli
          v                                 v                                 v
 +------------------+             +-------------------+             +------------------+
 |  Multi-Agent AI  |             |  Brand RAG Engine |             | Channel Hub &    |
-|     Council      |             | FTS5 + Embeddings |             | Social Gateways  |
+| Editorial roles  |             | Text + Embeddings |             | Social Gateways  |
 | Strategist       |             | Document Chunker  |             | Meta, X, LinkedIn|
 | Copywriter       |             | Similarity Search |             | YouTube, TikTok  |
 | Creative Dir     |             | Knowledge Vault   |             | Telegram, Discord|
@@ -260,7 +252,7 @@ AIR3 Social Studio follows a modular monolithic architecture engineered for reli
                       +--------------------+---------------------+
                       |      Storage & Security Subsystem        |
                       |  SQLite 3 WAL + AES-256-GCM Key Vault   |
-                      |    Audit Logs & Tamper-Evident State     |
+                      |     Audit logs and publication jobs      |
                       +------------------------------------------+
 ```
 
@@ -268,64 +260,58 @@ AIR3 Social Studio follows a modular monolithic architecture engineered for reli
 
 ## Multi-Agent System
 
-Content is never generated blindly. AIR3 coordinates an editorial deliberation protocol across six specialized agents:
+The studio assigns six roles to different stages of the editorial workflow.
 
-1. **The Strategist** — Analyzes campaign goals, target demographics, historical performance metrics, and content timing.
-2. **The Copywriter** — Drafts channel-native copy adhering to length limits, hashtags, and tonal nuances.
-3. **The Creative Director** — Specifies visual framing, color balance, typography overlays, and media templates.
-4. **The Reviewer** — Enforces compliance against brand safety rules, prohibited terms, and regulatory claims.
-5. **The Analyst** — Interprets downstream engagement, sentiment signals, and audience retention.
-6. **The Planner** — Coordinates editorial calendars, scheduling dependencies, and multi-channel publication waves.
+| Role | Output for review |
+|---|---|
+| Strategist | Campaign angle, audience, objective and call to action |
+| Copywriter | Channel copy, source references and open questions |
+| Creative Director | Image prompts, layout, headlines and alt text |
+| Reviewer | Assessment, score and potential issues |
+| Analyst | Findings, limitations and recommendations based on the available metrics |
+| Planner | Calendar suggestions for authorized accounts |
 
-All agent reasoning can be inspected in real time or collapsed for executive review.
+Each run records the model, role, prompt version, outcome and any reported error. A reviewer’s score cannot authorize publication. See the [agent contracts](docs/ARCHITECTURE.md).
 
 ---
 
 ## Channel Hub & OAuth Support
 
-AIR3 provides native support for both individual workspace credentials and centralized administrator-managed OAuth applications:
+Teams can use workspace connections or administrator-managed OAuth applications. Available formats depend on the adapter, account permissions and provider review.
 
-| Platform Family | Integration Type | Features Supported |
-|---|---|---|
-| **LinkedIn** | Direct REST v2 / OAuth 2.0 | Text, Single Image, Carousel, Articles, Analytics |
-| **X / Twitter** | API v2 PKCE / OAuth 1.0a | Tweets, Threads, Media Upload, In reply to |
-| **Meta (Instagram / FB)** | Graph API / OAuth 2.0 | Feed Posts, Reels, Carousels, Stories, Insights |
-| **Meta (Threads)** | Official Threads API | Posts, Media attachments, Replies, Metrics |
-| **YouTube** | Data API v3 / OAuth 2.0 | Community Posts, Video Shorts, Metadata |
-| **TikTok** | Content Posting API | Video Publishing, Privacy Controls, Status checks |
-| **Pinterest** | API v5 / OAuth 2.0 | Pin creation, Board selector, Rich media |
-| **Bluesky** | AT Protocol / App Passwords | Rich text, Facets, Embedded cards, Blob upload |
-| **Farcaster** | Neynar / Hub Signers | Casts, Frames, Embeds, Channel routing |
-| **Telegram** | Bot API | Messages, Channels, Groups, Rich photo/video |
-| **Discord** | Webhooks / Bot API | Rich embeds, Channel routing, Attachments |
-| **Postiz** | Unified Gateway API | Multi-tenant delegation, Fallback channel driver |
+| Channel | Direct adapter examples |
+|---|---|
+| LinkedIn profiles and pages, X, Bluesky, Mastodon | Text posts |
+| Facebook Pages, Instagram, Threads | Text or media depending on the channel, including Instagram image carousels and eligible Stories |
+| WhatsApp Business, Messenger, Instagram DMs | Messages and replies within the provider’s rules |
+| YouTube and TikTok | Resumable MP4 upload to YouTube, photo or video publishing to TikTok |
+| Pinterest, Reddit, Farcaster | Image pins, text posts and casts |
+| Telegram, Discord, Twitch, Slack | Bot messages, channel posts and chat integrations |
+
+[Postiz and direct adapter capabilities](docs/SOCIAL_CLIENTS.md) lists the available formats and limitations for each channel. A configured connection still needs a live publishing check on the intended account.
 
 ---
 
 ## Enterprise Security
 
-- **Cryptographic Isolation:** Access tokens, refresh tokens, and API secrets are encrypted using AES-256-GCM before storage. Decryption occurs strictly in-memory at the point of dispatch.
-- **SSRF Immunity:** Outbound HTTP requests to external LLMs, webhooks, and social APIs are validated against an allowlist. Private RFC1918 addresses and link-local metadata endpoints are strictly blocked unless explicitly authorized in `ALLOWED_SSRF_ORIGINS`.
-- **Zero Token Leakage:** Authentication cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` attributes. Master encryption keys are strictly isolated from SQLite database backups.
-- **Session Hardening:** 12-hour maximum session lifetimes with mandatory constant-work password hash verification.
+AIR3 encrypts provider credentials with AES-256-GCM. Editorial content, contacts, documents, audit records and model output remain readable in SQLite. Protect the database and backups accordingly.
+
+The [security model](SECURITY.md) describes session controls, outbound request rules, workspace permissions and the limits of the single-host deployment. The project has no independent security certification.
 
 ---
 
 ## Verification & Testing
 
-The test suite validates runtime behavior, security boundaries, and social provider contracts:
+The [0.2.0 validation record](docs/VALIDATION.md) reports **115 passing Node tests** on Linux. Local tests used SQLite, HTTP and FFmpeg. External OAuth and publishing checks used simulated provider responses. See the [release checklist](docs/RELEASE-GATE.md) for remaining live checks.
 
 ```bash
-# Run complete test suite (115 tests)
+# Build and run the Node test suite, including provider contracts
 npm test
 
 # Run end-to-end integration flows
 npm run test:e2e
 
-# Run social provider contract tests
-npm run test:social
-
-# Verify web assets and build bundle
+# Type-check, build and test
 npm run check
 ```
 
