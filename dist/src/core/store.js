@@ -63,7 +63,18 @@ export class Store {
             return undefined;
         }
     }
-    list(p, kind, brandId, limit = 1000) { const scope = p.brandId || brandId; assert(!p.brandId || !brandId || p.brandId === brandId, 'FORBIDDEN', 'Brand non autorizzato', 403); const rows = scope ? this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND brand_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').all(p.workspaceId, scope, kind, limit) : this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').all(p.workspaceId, kind, limit); return rows.map(r => this.decode(r)); }
+    *iterate(p, kind, brandId, limit = 1000) {
+        const scope = p.brandId || brandId;
+        assert(!p.brandId || !brandId || p.brandId === brandId, 'FORBIDDEN', 'Brand non autorizzato', 403);
+        const rows = scope
+            ? this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND brand_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').iterate(p.workspaceId, scope, kind, limit)
+            : this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').iterate(p.workspaceId, kind, limit);
+        for (const row of rows)
+            yield this.decode(row);
+    }
+    list(p, kind, brandId, limit = 1000) {
+        return Array.from(this.iterate(p, kind, brandId, limit));
+    }
     create(p, brandId, kind, data, entityId = id()) { assert(!p.brandId || p.brandId === brandId, 'FORBIDDEN', 'Brand non autorizzato', 403); const at = now(); this.db.prepare('INSERT INTO entities VALUES (?,?,?,?,1,?,?,?)').run(entityId, p.workspaceId, brandId, kind, at, at, JSON.stringify(data)); return this.get(p, entityId, kind); }
     update(p, entityId, revision, data) { this.get(p, entityId); const r = this.db.prepare('UPDATE entities SET data=?,revision=revision+1,updated_at=? WHERE id=? AND workspace_id=? AND revision=?').run(JSON.stringify(data), now(), entityId, p.workspaceId, revision); assert(r.changes === 1, 'CONFLICT', 'La risorsa è stata modificata. Ricaricare prima di salvare.', 409); return this.get(p, entityId); }
     remove(p, entityId) { this.get(p, entityId); this.db.prepare('DELETE FROM entities WHERE id=? AND workspace_id=?').run(entityId, p.workspaceId); }

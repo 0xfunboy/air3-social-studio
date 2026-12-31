@@ -193,6 +193,41 @@ test('RAG filters approval, scope, role, platform and expiry; repeated input is 
         await f.cleanup();
     }
 });
+test('RAG keeps stable top matches when later chunks displace weaker ties', async (t) => {
+    const f = await fixture();
+    t.after(() => f.cleanup());
+    const words = ['treno', 'bus', 'bicicletta', 'auto'];
+    const chunks = Array.from({ length: 60 }, (_, i) => ({
+        id: String(i),
+        text: words.slice(0, i % 5).join(' ')
+    }));
+    const doc = f.store.create(f.p, f.brand.id, 'knowledge', {
+        title: 'Viaggi', approved: true, roles: ['copywriter'], platform: '*', source: 'Test', chunks
+    });
+    const ranked = chunks.map((c, i) => ({ id: doc.id + ':' + c.id, score: (i % 5) / words.length }))
+        .filter(c => c.score > 0.08).sort((a, b) => b.score - a.score);
+    for (const limit of [-1, 1, 8, 15.5, 20, 100]) {
+        const hits = await f.studio.rag.retrieve(f.p, f.brand.id, words.join(' '), 'copywriter', '*', limit);
+        assert.deepEqual(hits.map(({ id, score }) => ({ id, score })), ranked.slice(0, Math.min(20, Math.max(1, limit))));
+    }
+    assert.deepEqual(await f.studio.rag.retrieve(f.p, f.brand.id, 'di', 'copywriter'), []);
+    const scoped = { ...f.p, brandId: f.brand.id };
+    assert.throws(() => [...f.store.iterate(scoped, 'knowledge', 'other')], /Brand non autorizzato/);
+    assert.deepEqual([...f.store.iterate({ ...scoped, workspaceId: 'other' }, 'knowledge')], []);
+});
+test('RAG excludes sources revoked during a pending embedding request', async (t) => {
+    const f = await fixture();
+    t.after(() => f.cleanup());
+    const doc = await f.studio.saveKnowledge(f.p, f.brand.id, { title: 'Viaggi', text: 'Pendolari', approved: true });
+    f.cfg.embeddingBase = 'https://models.example.test/v1';
+    f.cfg.embeddingModel = 'fixture';
+    f.http.handler = () => {
+        f.studio.approveKnowledge(f.p, doc.id, doc.revision, false);
+        return response({ data: [{ index: 0, embedding: [1, 0] }] });
+    };
+    assert.deepEqual(await f.studio.rag.retrieve(f.p, f.brand.id, 'pendolari', 'copywriter'), []);
+    assert.equal(f.http.calls.length, 1);
+});
 test('knowledge changes invalidate an existing publication approval', async () => {
     const f = await fixture();
     try {

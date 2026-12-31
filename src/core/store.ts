@@ -64,7 +64,18 @@ export class Store {
             return undefined;
         }
     }
-    list<T = Bag>(p: Pick<Principal, 'workspaceId' | 'brandId'>, kind: string, brandId?: string, limit = 1000): Entity<T>[] { const scope = p.brandId || brandId; assert(!p.brandId || !brandId || p.brandId === brandId, 'FORBIDDEN', 'Brand non autorizzato', 403); const rows = scope ? this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND brand_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').all(p.workspaceId, scope, kind, limit) : this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').all(p.workspaceId, kind, limit); return (rows as Bag[]).map(r => this.decode<T>(r)); }
+    *iterate<T = Bag>(p: Pick<Principal, 'workspaceId' | 'brandId'>, kind: string, brandId?: string, limit = 1000): Generator<Entity<T>> {
+        const scope = p.brandId || brandId;
+        assert(!p.brandId || !brandId || p.brandId === brandId, 'FORBIDDEN', 'Brand non autorizzato', 403);
+        const rows = scope
+            ? this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND brand_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').iterate(p.workspaceId, scope, kind, limit)
+            : this.db.prepare('SELECT * FROM entities WHERE workspace_id=? AND kind=? ORDER BY created_at DESC LIMIT ?').iterate(p.workspaceId, kind, limit);
+        for (const row of rows)
+            yield this.decode<T>(row);
+    }
+    list<T = Bag>(p: Pick<Principal, 'workspaceId' | 'brandId'>, kind: string, brandId?: string, limit = 1000): Entity<T>[] {
+        return Array.from(this.iterate<T>(p, kind, brandId, limit));
+    }
     create<T>(p: Pick<Principal, 'workspaceId' | 'brandId'>, brandId: string, kind: string, data: T, entityId = id()): Entity<T> { assert(!p.brandId || p.brandId === brandId, 'FORBIDDEN', 'Brand non autorizzato', 403); const at = now(); this.db.prepare('INSERT INTO entities VALUES (?,?,?,?,1,?,?,?)').run(entityId, p.workspaceId, brandId, kind, at, at, JSON.stringify(data)); return this.get<T>(p, entityId, kind); }
     update<T>(p: Pick<Principal, 'workspaceId' | 'brandId'>, entityId: string, revision: number, data: T): Entity<T> { this.get(p, entityId); const r = this.db.prepare('UPDATE entities SET data=?,revision=revision+1,updated_at=? WHERE id=? AND workspace_id=? AND revision=?').run(JSON.stringify(data), now(), entityId, p.workspaceId, revision); assert(r.changes === 1, 'CONFLICT', 'La risorsa è stata modificata. Ricaricare prima di salvare.', 409); return this.get<T>(p, entityId); }
     remove(p: Principal, entityId: string): void { this.get(p, entityId); this.db.prepare('DELETE FROM entities WHERE id=? AND workspace_id=?').run(entityId, p.workspaceId); }

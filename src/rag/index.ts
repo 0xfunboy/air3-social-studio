@@ -78,12 +78,15 @@ export class Rag {
     }
     async retrieve(p: Principal, brandId: string, query: string, role: string, platform = '*', limit = 8): Promise<Retrieved[]> {
         this.store.get(p, brandId, 'brand');
-        const docs = this.store.list<Knowledge>(p, 'knowledge', brandId, 5000);
         const terms = tokens(query);
         const q = await this.embedder.query(query);
-        const scored: Retrieved[] = [];
+        const capacity = Math.trunc(Math.min(20, Math.max(1, limit)));
+        if (!capacity || (!terms.size && !q.length))
+            return [];
+        const best: Retrieved[] = [];
         const at = Date.now();
-        for (const doc of docs) {
+        // Start the synchronous cursor after the provider request so we see any approval changes.
+        for (const doc of this.store.iterate<Knowledge>(p, 'knowledge', brandId, 5000)) {
             const d = doc.data;
             if (!d.approved || !d.roles.includes(role) || (d.platform !== '*' && d.platform !== platform) || (d.validUntil && Date.parse(d.validUntil) < at) || (d.validFrom && Date.parse(d.validFrom) > at))
                 continue;
@@ -96,10 +99,17 @@ export class Rag {
                 const lexical = terms.size ? hits / terms.size : 0;
                 const sem = d.embeddingModel === this.embedder.model && q.length && c.embedding ? Math.max(0, cosineSimilarity(q, c.embedding)) : 0;
                 const score = q.length ? sem * 0.65 + lexical * 0.35 : lexical;
-                if (score > 0.08)
-                    scored.push({ id: `${doc.id}:${c.id}`, documentId: doc.id, title: d.title, text: c.text, score, source: d.source });
+                if (score <= 0.08 || (best.length === capacity && score <= best[capacity - 1]!.score))
+                    continue;
+                // Insert after equal scores, preserving the previous stable sort's tie order.
+                if (best.length === capacity)
+                    best.pop();
+                let index = best.length;
+                while (index > 0 && best[index - 1]!.score < score)
+                    index--;
+                best.splice(index, 0, { id: `${doc.id}:${c.id}`, documentId: doc.id, title: d.title, text: c.text, score, source: d.source });
             }
         }
-        return scored.sort((a, b) => b.score - a.score).slice(0, Math.min(20, Math.max(1, limit)));
+        return best;
     }
 }
